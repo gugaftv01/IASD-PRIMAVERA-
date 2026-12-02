@@ -968,17 +968,23 @@ document.querySelectorAll('.card').forEach(function(card){
     function rlFalha(){var a=rlPurge();a.push(Date.now());try{localStorage.setItem(RLK,JSON.stringify(a))}catch(_){}}
     function rlLimpar(){try{localStorage.setItem(RLK,'[]')}catch(_){}}
     function rlMin(ms){return Math.max(1,Math.ceil(ms/60000))}
+    var rlTimer=null;
+    function rlAplicar(){var btn=f.querySelector('button[type="submit"]')||f.querySelector('button'),err=f.querySelector('.verr');if(rlTimer)clearInterval(rlTimer);
+      function tick(){var left=rlBloqueado();if(left<=0){clearInterval(rlTimer);rlTimer=null;if(s)s.disabled=false;if(btn)btn.disabled=false;if(err)err.textContent='';return}
+        if(s)s.disabled=true;if(btn)btn.disabled=true;var m=Math.floor(left/60000),se=Math.floor((left%60000)/1000);if(err)err.textContent='Muitas tentativas. Aguarde '+m+' min '+(se<10?'0':'')+se+' s para tentar de novo.'}
+      tick();rlTimer=setInterval(tick,1000)}
+    if(rlBloqueado()>0)rlAplicar();
     f.onsubmit=function(ev){ev.preventDefault();
       if(!e.value.trim())return tremer(e,OBRIG);if(!s.value)return tremer(s,OBRIG);
       if(!BK.configurado){f.querySelector('.verr').textContent='O Firebase ainda não foi configurado.';return}
-      var _bloq=rlBloqueado();if(_bloq>0){f.querySelector('.verr').textContent='Muitas tentativas de login. Tente de novo em '+rlMin(_bloq)+' min.';return}
+      if(rlBloqueado()>0){rlAplicar();return}
       var btn=f.querySelector('button');btn.disabled=true;btn.textContent='Entrando…';
       BK.entrar(e.value.trim(),s.value).then(function(){rlLimpar();marcarUso();if(BK.registrarAcesso)BK.registrarAcesso();carregar()}).catch(function(x){btn.disabled=false;btn.textContent='Entrar';
         var cod=x&&x.code||'';
         if(cod==='auth/network-request-failed'){f.querySelector('.verr').textContent='Sem internet. Verifique a conexão e tente de novo.';return}
-        rlFalha();var _b2=rlBloqueado();
+        rlFalha();
         tremer(s,cod==='auth/too-many-requests'?'Muitas tentativas erradas. Espere alguns minutos ou use Redefinir senha.':'E-mail ou senha incorretos.');
-        if(_b2>0)f.querySelector('.verr').textContent='Muitas tentativas de login. Tente de novo em '+rlMin(_b2)+' min.';
+        if(rlBloqueado()>0)rlAplicar();
         if(BK.falhaLogin)BK.falhaLogin(e.value.trim(),cod==='auth/too-many-requests'?'muitas tentativas':'senha ou e-mail errado')})};
     var esq=f.querySelector('[data-a=esqueci]');
     esq.onclick=function(){var em=e.value.trim(),err=f.querySelector('.verr');
