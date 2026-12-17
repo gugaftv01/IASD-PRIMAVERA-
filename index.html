@@ -1224,6 +1224,8 @@ document.querySelectorAll('.card').forEach(function(card){
     // link antigo com #estudo: abre a página inicial (com todos os cards), não a janela
     if(h==='#estudo'){history.replaceState(null,'',location.pathname+location.search);return}
     if(h==='#admin'){abrir();
+      // dentro de outro site (iframe) a Área do administrador não abre: evita clique enganado (clickjacking)
+      if(window.top!==window.self){vc.innerHTML='<p class="vempty">Por segurança, abra a Área do administrador direto no site.</p>';return}
       if(!BK.configurado)return vLogin();
       vc.innerHTML='<p class="vempty">Carregando…</p>';
       BK.usuario().then(function(u){

@@ -36,7 +36,7 @@ service cloud.firestore {
         && d.horarios.toSet().hasOnly(['Manhã (8h–12h)', 'Tarde (12h–18h)', 'Noite (18h–22h)'])
         // horário escrito à mão: opcional, curto e sem virar fórmula na planilha
         && (!('horarioLivre' in d) || (d.horarioLivre is string && d.horarioLivre.size() >= 1
-              && d.horarioLivre.size() <= 60 && !d.horarioLivre.matches('^[=+@-].*')))
+              && d.horarioLivre.size() <= 60 && !d.horarioLivre.matches('^[=+@\\t\\r-][\\s\\S]*$')))
         && (d.horarios.size() >= 1 || 'horarioLivre' in d)
         && d.contatado == false
         && d.uid == request.auth.uid;
@@ -67,7 +67,8 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['email', 'motivo', 'aparelho', 'quando'])
         && request.resource.data.email is string && request.resource.data.email.size() <= 100
-        && request.resource.data.motivo is string && request.resource.data.motivo.size() <= 40
+        // só os dois motivos que o site grava (evita encher o painel com textos inventados)
+        && request.resource.data.motivo in ['senha ou e-mail errado', 'muitas tentativas']
         && request.resource.data.aparelho is string && request.resource.data.aparelho.size() <= 200
         && request.resource.data.quando == request.time;
       allow read, delete: if ehAdmin();
@@ -78,7 +79,8 @@ service cloud.firestore {
       allow create: if ehAdmin()
         && request.resource.data.keys().hasOnly(['uid', 'email', 'aparelho', 'quando'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.email is string && request.resource.data.email.size() <= 100
+        // o e-mail gravado tem que ser o da própria conta que entrou
+        && request.resource.data.email == request.auth.token.get('email', '')
         && request.resource.data.aparelho is string && request.resource.data.aparelho.size() <= 200
         && request.resource.data.quando == request.time;
       allow read, delete: if ehAdmin();
