@@ -4,15 +4,23 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // A Área do administrador só aceita login com conta Google (sem e-mail e senha).
+    // O login anônimo dos visitantes continua valendo só para o formulário (pedidos).
+    function viaGoogle() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
     // Administrador principal (dono), identificado pelo código da conta (UID). Só ele adiciona e remove outros administradores.
     function ehDono() {
-      return request.auth != null
+      return viaGoogle()
         && request.auth.uid == '1Iu6jx216aVasQnBVHov8S6bWay1';
     }
 
-    // Administradores extras: estão na coleção "admins" e precisam ter confirmado o e-mail.
+    // Administradores extras: estão na coleção "admins" (o nome do documento é o e-mail da conta Google)
+    // e precisam ter o e-mail confirmado (contas Google já vêm confirmadas).
     function ehAdmin() {
-      return ehDono() || (request.auth != null
+      return ehDono() || (viaGoogle()
         && request.auth.token.get('email_verified', false) == true
         && exists(/databases/$(database)/documents/admins/$(request.auth.token.get('email', '-'))));
     }
@@ -36,7 +44,7 @@ service cloud.firestore {
         && d.horarios.toSet().hasOnly(['Manhã (8h–12h)', 'Tarde (12h–18h)', 'Noite (18h–22h)'])
         // horário escrito à mão: opcional, curto e sem virar fórmula na planilha
         && (!('horarioLivre' in d) || (d.horarioLivre is string && d.horarioLivre.size() >= 1
-              && d.horarioLivre.size() <= 60 && !d.horarioLivre.matches('^[=+@-].*')))
+              && d.horarioLivre.size() <= 60 && !d.horarioLivre.matches('^[=+@\\t\\r-][\\s\\S]*$')))
         && (d.horarios.size() >= 1 || 'horarioLivre' in d)
         && d.contatado == false
         && d.uid == request.auth.uid;
@@ -61,13 +69,15 @@ service cloud.firestore {
       allow list, delete: if ehAdmin();
     }
 
-    // Histórico de senhas erradas na Área do administrador.
-    // O site só consegue ACRESCENTAR um registro (com a hora do servidor); só administradores leem e apagam.
+    // Histórico de contas Google sem acesso que tentaram entrar na Área do administrador.
+    // Só a própria conta que entrou (com Google) ACRESCENTA um registro com o próprio e-mail e a hora do servidor;
+    // só administradores leem e apagam.
     match /tentativas/{id} {
-      allow create: if request.auth != null
+      allow create: if viaGoogle()
         && request.resource.data.keys().hasOnly(['email', 'motivo', 'aparelho', 'quando'])
-        && request.resource.data.email is string && request.resource.data.email.size() <= 100
-        && request.resource.data.motivo is string && request.resource.data.motivo.size() <= 40
+        && request.resource.data.email == request.auth.token.get('email', '')
+        // só o motivo que o site grava (evita encher o painel com textos inventados)
+        && request.resource.data.motivo == 'conta sem acesso'
         && request.resource.data.aparelho is string && request.resource.data.aparelho.size() <= 200
         && request.resource.data.quando == request.time;
       allow read, delete: if ehAdmin();
@@ -78,7 +88,8 @@ service cloud.firestore {
       allow create: if ehAdmin()
         && request.resource.data.keys().hasOnly(['uid', 'email', 'aparelho', 'quando'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.email is string && request.resource.data.email.size() <= 100
+        // o e-mail gravado tem que ser o da própria conta que entrou
+        && request.resource.data.email == request.auth.token.get('email', '')
         && request.resource.data.aparelho is string && request.resource.data.aparelho.size() <= 200
         && request.resource.data.quando == request.time;
       allow read, delete: if ehAdmin();

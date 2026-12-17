@@ -14,12 +14,23 @@ Os pedidos de estudo bíblico ficam guardados no Firebase, no projeto **iasd-pri
   Se o site mudar de endereço (domínio próprio), adicione o novo endereço nessa chave.
 
 ## Administradores
+- **Entrar só com Google:** a Área do administrador tem apenas o botão **Entrar com Google** (não tem mais e-mail e senha).
+  Quem não é administrador vê só esse botão; se entrar com uma conta sem acesso, aparece "Esta conta não tem acesso"
+  e a conta sai na hora. Nada do painel aparece antes dessa conferência, e as regras do banco (`firestore.rules`)
+  só aceitam administradores que entraram com Google.
 - **Principal:** a sua conta, identificada no `firestore.rules` pelo código da conta (UID), sem o e-mail aparecer no código.
-- **Outros:** o administrador principal adiciona e remove na Área do administrador, botão **Administradores**.
-  A pessoa recebe dois e-mails: um para confirmar o e-mail e outro para criar a senha.
-  Só depois de confirmar o e-mail ela consegue ver os pedidos.
-- **Senha:** na Área do administrador, digite o e-mail e clique em **Esqueci / criar minha senha**.
+  Se, ao entrar com Google, a sua conta ganhar um UID diferente (Authentication → Users), troque o UID no
+  `firestore.rules` e em `DONO_UID` no `index.html`.
+- **Outros:** o administrador principal adiciona e remove na Área do administrador, botão **Administradores**,
+  usando o e-mail da conta Google da pessoa (Gmail). Não precisa criar senha: ela entra com **Entrar com Google**.
 - **Atalho no celular:** abra `admin.html` no site (ou o botão **Atalho no celular** no painel) e siga as instruções.
+
+### Ligar o login com Google (no console do Firebase)
+1. **Authentication → Sign-in method → Adicionar novo provedor → Google**: ative e salve.
+2. **Authentication → Settings → Domínios autorizados**: confira que estão `iasdprimavera.guga-sites.com.br` e
+   `gugaftv01.github.io` (além dos do próprio Firebase).
+3. Entre no site com Google e confira em **Authentication → Users** que a sua conta continua com o mesmo UID.
+4. Só depois: **Sign-in method → E-mail/senha → desativar**. **Não desative o Anônimo**: o formulário precisa dele.
 
 ## Onde ficam os dados
 No console, em **Firestore Database → Dados**:
@@ -34,11 +45,9 @@ No console, em **Firestore Database → Dados**:
 - **Aviso por e-mail de cadastro novo:** precisa do plano pago do Firebase (Blaze). Hoje o aviso aparece como
   um número vermelho no botão **Área do administrador**, para quem já entrou como admin naquele aparelho.
 
-## Senha errada na Área do administrador
-- Toda senha errada fica no painel, botão **Tentativas de login** (coleção `tentativas` no Firestore).
-- O relatório por e-mail (FormSubmit) está **desligado** para o seu e-mail não aparecer no código do site.
-  Para ligar sem expor o e-mail: ative o FormSubmit e use o **código (alias)** que ele manda no e-mail de confirmação
-  em `var AVISO_EMAIL='...'` no `index.html`.
+## Contas sem acesso na Área do administrador
+- Quando alguém entra com uma conta Google que não é de administrador, isso fica no painel **🔒 Segurança**,
+  em **Contas sem acesso** (coleção `tentativas` no Firestore), com a conta, o aparelho e a hora.
 
 ## Aviso de cadastro novo no WhatsApp
 - No final do cadastro, a pessoa tem o botão **Enviar meus dados pelo WhatsApp**, que abre o WhatsApp dela com a mensagem pronta para o número 55 61 99889-8416.
@@ -56,7 +65,8 @@ No console, em **Firestore Database → Dados**:
 - **A03/A08 – Impressão digital (SRI):** as bibliotecas do Firebase só rodam se forem exatamente as originais.
 - **A05/A08 – Dados conferidos no servidor:** nome só com letras, telefone no formato `(61) 99999-9999`, dias e horários
   só da lista do formulário, horário escrito à mão curto e sem fórmulas. A planilha do Excel também neutraliza fórmulas.
-- **A07 – Login:** senha com no mínimo 8 caracteres, letra e número (o Firebase exige); senhas comuns são recusadas no
-  "Alterar senha"; as mensagens não revelam se um e-mail tem conta; o admin sai sozinho depois de 1 hora sem uso.
-- **A09 – Registro:** o painel **🔒 Segurança** mostra as últimas entradas no admin e cada senha errada.
+- **A07 – Login:** a Área do administrador só aceita conta Google (a senha e a verificação em duas etapas ficam com o
+  Google); as regras do banco exigem login com Google para qualquer ação de administrador; o admin sai sozinho
+  depois de 1 hora sem uso.
+- **A09 – Registro:** o painel **🔒 Segurança** mostra as últimas entradas no admin e as contas sem acesso que tentaram entrar.
 - **A10 – Sem travar:** se a internet, o Firebase ou o reCAPTCHA não responderem, o formulário avisa em vez de ficar parado.
